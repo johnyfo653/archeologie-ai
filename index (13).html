@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Archeologie AI – Zajímavá archeologická místa</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <!-- Úvodní obrazovka -->
+  <div id="intro-screen" class="glass intro">
+    <h1>🌍 Archeologie AI</h1>
+    <p>Objevuj tajemství dávných civilizací s AI průvodcem Lara AI.</p>
+    <button id="startApp">Začít objevovat</button>
+  </div>
+
+  <!-- Navigace -->
+  <nav class="glass navbar">
+    <button data-section="map">🗺️ Mapa</button>
+    <button data-section="db">📚 Databáze</button>
+    <button data-section="ai">🤖 AI průvodce</button>
+    <button data-section="settings">⚙️ Nastavení</button>
+  </nav>
+
+  <!-- Sekce MAPA -->
+  <section id="map" class="active glass">
+    <div id="mapid"></div>
+  </section>
+
+  <!-- Sekce DATABÁZE -->
+  <section id="db" class="glass hidden">
+    <h2>📚 Databáze lokalit</h2>
+    <input type="text" id="searchInput" placeholder="Vyhledat místo...">
+    <div id="places"></div>
+  </section>
+
+  <!-- Sekce AI PRŮVODCE -->
+  <section id="ai" class="glass hidden">
+    <h2>🤖 Lara AI – Tvůj průvodce</h2>
+    <div id="chatBox" class="chat-box"></div>
+    <div class="chat-input">
+      <input type="text" id="userInput" placeholder="Zeptej se na libovolné místo...">
+      <button id="sendBtn">Odeslat</button>
+    </div>
+    <button id="speakBtn" class="voice">🔊 Přehrát výklad</button>
+  </section>
+
+  <!-- Sekce NASTAVENÍ -->
+  <section id="settings" class="glass hidden">
+    <h2>⚙️ Nastavení</h2>
+    <label>🌐 Jazyk:
+      <select id="langSelect">
+        <option value="cs">Čeština</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+
+    <label>🔑 OpenAI API klíč:
+      <input type="password" id="apiKey" placeholder="Zadej svůj klíč...">
+    </label>
+
+    <label>💎 Aktivace Pro verze:
+      <input type="text" id="proKey" placeholder="Zadej klíč...">
+      <button id="activatePro">Odemknout</button>
+    </label>
+
+    <div id="proStatus"></div>
+  </section>
+
+  <footer class="glass footer">
+    <p>Roman F. Apps © 2025 • Archeologie AI</p>
+  </footer>
+</body>
+</html>/* ===========================
+   Archeologie AI – Styl macOS 26 Glass
+   =========================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&display=swap');
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', sans-serif;
+  transition: 0.3s ease all;
+}
+
+body {
+  background: linear-gradient(135deg, #d6e4ff 0%, #f2f6ff 100%);
+  color: #111;
+  overflow: hidden;
+  min-height: 100vh;
+}
+
+body.dark {
+  background: linear-gradient(135deg, #1a1a1a 0%, #2e2e2e 100%);
+  color: #eee;
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(15px);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  padding: 15px;
+  margin: 10px;
+}
+
+.dark .glass {
+  background: rgba(30, 30, 30, 0.35);
+  box-shadow: 0 4px 25px rgba(0,0,0,0.4);
+}
+
+h1, h2 {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+button {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  border: none;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 15px;
+  margin: 5px;
+}
+
+button:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 10px rgba(79, 172, 254, 0.5);
+}
+
+button.voice {
+  display: block;
+  margin: 20px auto;
+  background: linear-gradient(135deg, #fe8c00 0%, #f83600 100%);
+}
+
+.navbar {
+  position: fixed;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(10px);
+  border-radius: 30px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.navbar button {
+  margin: 8px;
+  font-size: 22px;
+  background: transparent;
+  color: #111;
+}
+
+.dark .navbar button {
+  color: #eee;
+}
+
+section {
+  display: none;
+  height: calc(100vh - 80px);
+  overflow-y: auto;
+  padding-bottom: 90px;
+}
+
+section.active {
+  display: block;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#mapid {
+  width: 100%;
+  height: 80vh;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* Databáze */
+#places {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.place-card {
+  background: rgba(255,255,255,0.3);
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 10px;
+}
+
+.place-card img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.place-card h3 {
+  margin: 8px 0 4px;
+}
+
+.place-card p {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+/* Chat */
+.chat-box {
+  height: 60vh;
+  overflow-y: auto;
+  border-radius: 12px;
+  padding: 10px;
+  background: rgba(255,255,255,0.2);
+}
+
+.chat-input {
+  display: flex;
+  margin-top: 10px;
+}
+
+.chat-input input {
+  flex: 1;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(0,0,0,0.2);
+  outline: none;
+}
+
+.chat-input button {
+  margin-left: 10px;
+}
+
+/* Intro */
+.intro {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle at center, rgba(255,255,255,0.3), rgba(255,255,255,0.1));
+  backdrop-filter: blur(25px);
+  z-index: 1000;
+  animation: fadeIn 1s ease forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Footer */
+.footer {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  text-align: center;
+  background: rgba(255,255,255,0.3);
+  backdrop-filter: blur(10px);
+  font-size: 13px;
+  padding: 6px 0;
+  color: #333;
+}
+
+.dark .footer {
+  background: rgba(0,0,0,0.3);
+  color: #ccc;
+}
+
+/* Input pole */
+input, select {
+  width: 100%;
+  margin-top: 4px;
+  margin-bottom: 12px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(0,0,0,0.1);
+  outline: none;
+  background: rgba(255,255,255,0.4);
+}/* ===========================
+   Archeologie AI – Logika aplikace
+   =========================== */
+
+// 🌗 Automatický režim světlý/tmavý
+if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+  document.body.classList.add('dark');
+}
+
+// 🧭 Navigace mezi sekcemi
+const navButtons = document.querySelectorAll('.navbar button');
+const sections = document.querySelectorAll('section');
+
+navButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    sections.forEach(sec => sec.classList.add('hidden'));
+    document.getElementById(btn.dataset.section).classList.remove('hidden');
+  });
+});
+
+// 🎬 Úvodní obrazovka
+document.getElementById('startApp').addEventListener('click', () => {
+  document.getElementById('intro-screen').style.opacity = 0;
+  setTimeout(() => document.getElementById('intro-screen').style.display = 'none', 500);
+});
+
+// 🌍 Inicializace mapy (Leaflet)
+let map = L.map('mapid').setView([20, 0], 2);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap'
+}).addTo(map);
+
+// 📸 Databáze lokalit
+const places = [
+  {
+    name: "Gíza",
+    country: "Egypt",
+    period: "Starověk",
+    img: "https://upload.wikimedia.org/wikipedia/commons/e/e3/Kheops-Pyramid.jpg",
+    lat: 29.9792,
+    lon: 31.1342,
+    desc: "Komplex pyramid a Sfinga, symbol starověkého Egypta."
+  },
+  {
+    name: "Machu Picchu",
+    country: "Peru",
+    period: "Incká říše",
+    img: "https://upload.wikimedia.org/wikipedia/commons/e/eb/Machu_Picchu%2C_Peru.jpg",
+    lat: -13.1631,
+    lon: -72.5450,
+    desc: "Ztracené město Inků vysoko v Andách, objeveno 1911."
+  },
+  {
+    name: "Stonehenge",
+    country: "Velká Británie",
+    period: "Neolit",
+    img: "https://upload.wikimedia.org/wikipedia/commons/3/3c/Stonehenge2007_07_30.jpg",
+    lat: 51.1789,
+    lon: -1.8262,
+    desc: "Kruh obrovských kamenů z doby bronzové, účel dosud nejasný."
+  },
+  {
+    name: "Pompeje",
+    country: "Itálie",
+    period: "Římská říše",
+    img: "https://upload.wikimedia.org/wikipedia/commons/b/b8/Pompeii_Street.jpg",
+    lat: 40.7485,
+    lon: 14.4840,
+    desc: "Město zničené výbuchem Vesuvu roku 79 n. l."
+  },
+  {
+    name: "Angkor Wat",
+    country: "Kambodža",
+    period: "Khmerové",
+    img: "https://upload.wikimedia.org/wikipedia/commons/a/a2/Angkor_Wat_temple.jpg",
+    lat: 13.4125,
+    lon: 103.8667,
+    desc: "Největší chrámový komplex světa, postavený ve 12. století."
+  },
+  {
+    name: "Mohenjo-Daro",
+    country: "Pákistán",
+    period: "Harappská kultura",
+    img: "https://upload.wikimedia.org/wikipedia/commons/0/07/Mohenjo-daro_Sindh.jpeg",
+    lat: 27.326,
+    lon: 68.138,
+    desc: "Jedno z nejstarších měst světa, vzniklo kolem roku 2500 př. n. l."
+  },
+  {
+    name: "Mikulčice",
+    country: "Česko",
+    period: "Velká Morava",
+    img: "https://upload.wikimedia.org/wikipedia/commons/5/5f/Mikulcice_valy.jpg",
+    lat: 48.804,
+    lon: 17.068,
+    desc: "Archeologická lokalita a pevnost Velké Moravy, 9. století."
+  },
+  {
+    name: "Nazca",
+    country: "Peru",
+    period: "Nazca kultura",
+    img: "https://upload.wikimedia.org/wikipedia/commons/5/51/Nazca_Lineas_Peru.jpg",
+    lat: -14.739,
+    lon: -75.13,
+    desc: "Obrovské obrazce v poušti, jejichž účel zůstává záhadou."
+  },
+  {
+    name: "Petra",
+    country: "Jordánsko",
+    period: "Nabatájská říše",
+    img: "https://upload.wikimedia.org/wikipedia/commons/f/f2/Petra_Jordan_BW_21.JPG",
+    lat: 30.328,
+    lon: 35.444,
+    desc: "Skalní město vytesané do pískovce, známé svým chrámem Al-Chazna."
+  },
+  {
+    name: "Velikonoční ostrov",
+    country: "Chile",
+    period: "Polynésie",
+    img: "https://upload.wikimedia.org/wikipedia/commons/4/45/AhuTongariki.JPG",
+    lat: -27.121,
+    lon: -109.367,
+    desc: "Sochy moai, symbol neznámé civilizace Rapa Nui."
+  }
+];
+
+// 📍 Přidání markerů na mapu
+places.forEach(p => {
+  const marker = L.marker([p.lat, p.lon]).addTo(map);
+  marker.bindPopup(`<b>${p.name}</b><br>${p.country}<br><button onclick="showPlace('${p.name}')">Zobrazit</button>`);
+});
+
+// 🗂️ Naplnění databáze
+const container = document.getElementById('places');
+places.forEach(p => {
+  const card = document.createElement('div');
+  card.className = 'place-card';
+  card.innerHTML = `
+    <img src="${p.img}">
+    <h3>${p.name}</h3>
+    <p>${p.country} – ${p.period}</p>
+    <p>${p.desc}</p>
+    <button onclick="playVoice('${p.desc}')">🔊 Přehrát výklad</button>
+  `;
+  container.appendChild(card);
+});
+
+// 🔍 Vyhledávání v databázi
+document.getElementById('searchInput').addEventListener('input', e => {
+  const query = e.target.value.toLowerCase();
+  document.querySelectorAll('.place-card').forEach(card => {
+    card.style.display = card.textContent.toLowerCase().includes(query) ? 'block' : 'none';
+  });
+});
+
+// 🎧 Hlasový výklad
+function playVoice(text) {
+  const lang = document.getElementById('langSelect').value === 'en' ? 'en-US' : 'cs-CZ';
+  const msg = new SpeechSynthesisUtterance(text);
+  msg.lang = lang;
+  window.speechSynthesis.speak(msg);
+}
+
+// 🤖 AI Chat (GPT-4o)
+const chatBox = document.getElementById('chatBox');
+const sendBtn = document.getElementById('sendBtn');
+const userInput = document.getElementById('userInput');
+
+sendBtn.addEventListener('click', async () => {
+  const question = userInput.value.trim();
+  if (!question) return;
+
+  addMessage("👤 Ty", question);
+  userInput.value = '';
+
+  const apiKey = localStorage.getItem('openai_key') || document.getElementById('apiKey').value;
+  if (!apiKey) {
+    addMessage("⚠️ Lara AI", "Zadej prosím svůj OpenAI klíč v nastavení.");
+    return;
+  }
+
+  addMessage("🤖 Lara AI", "Přemýšlím...");
+
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: "gpt-4o",
+      messages: [{ role: "system", content: "Jsi archeologický AI průvodce." },
+                 { role: "user", content: question }]
+    })
+  });
+
+  const data = await response.json();
+  const answer = data.choices?.[0]?.message?.content || "Odpověď se nepodařilo získat.";
+  addMessage("🤖 Lara AI", answer);
+});
+
+// Přidání zprávy do chatu
+function addMessage(sender, text) {
+  const msg = document.createElement('p');
+  msg.innerHTML = `<strong>${sender}:</strong> ${text}`;
+  chatBox.appendChild(msg);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+// 💾 Uložení API klíče a aktivace Pro verze
+document.getElementById('apiKey').addEventListener('change', e => {
+  localStorage.setItem('openai_key', e.target.value);
+});
+
+document.getElementById('activatePro').addEventListener('click', () => {
+  const key = document.getElementById('proKey').value.trim();
+  if (key === 'ROMAN2025') {
+    localStorage.setItem('pro_active', 'true');
+    document.getElementById('proStatus').innerText = "✅ Pro verze aktivována!";
+  } else {
+    document.getElementById('proStatus').innerText = "❌ Neplatný klíč.";
+  }
+});
+
+// 📦 Offline režim (PWA cache)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.log('SW fail:', err));
+  });
+}
